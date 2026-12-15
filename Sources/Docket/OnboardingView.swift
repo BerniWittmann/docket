@@ -2,13 +2,13 @@ import AppKit
 import DocketCore
 import SwiftUI
 
-/// First run: GitHub, Linear, TickTick, Orca and notifications. Every step can be skipped.
+/// First run: GitHub, Linear, TickTick, the agent app and notifications. Every step can be skipped.
 struct OnboardingView: View {
     @Environment(InboxEngine.self) private var engine
     @Environment(\.theme) private var theme
     @State private var step = 0
 
-    private let titles = ["GitHub", "Linear", "TickTick", "Orca", "Notifications"]
+    private let titles = ["GitHub", "Linear", "TickTick", "Agents", "Notifications"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -24,7 +24,7 @@ struct OnboardingView: View {
                 case 0: GitHubSetup()
                 case 1: LinearSetup()
                 case 2: TickTickSetup()
-                case 3: OrcaSetup()
+                case 3: AgentsSetup()
                 default: NotificationSetup()
                 }
             }
@@ -204,6 +204,34 @@ struct TickTickSetup: View {
             await engine.refreshTickTick()
         } catch {
             message = (.problem, error.localizedDescription)
+        }
+    }
+}
+
+struct AgentsSetup: View {
+    @Environment(InboxEngine.self) private var engine
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Picker("Agents run in", selection: Binding(get: { engine.settings.harness }, set: { kind in engine.update { $0.harness = kind } })) {
+                ForEach(HarnessKind.allCases) { Text($0.title).tag($0) }
+            }
+            if engine.settings.harness == .orca { OrcaSetup() } else { LoopSetup() }
+        }
+    }
+}
+
+struct LoopSetup: View {
+    @Environment(InboxEngine.self) private var engine
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Docket reads thread states from n8n Loop while it runs. Loop can't be started from outside, so Start work copies the prompt and brings Loop forward for you to paste it.")
+            switch engine.status[.agents] {
+            case .ok: StatusLine(kind: .ok, text: "Connected to n8n Loop")
+            case .error(let message): StatusLine(kind: .problem, text: message)
+            default: EmptyView()
+            }
         }
     }
 }

@@ -8,7 +8,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     static let shared = Notifier()
 
     var onSelect: ((String) -> Void)?
-    var onOpenInOrca: ((String) -> Void)?
+    var onOpenWorkspace: ((String) -> Void)?
 
     /// UNUserNotificationCenter needs an app bundle; `swift run` has none.
     private var center: UNUserNotificationCenter? {
@@ -18,9 +18,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func configure() {
         guard let center else { return }
         center.delegate = self
-        let openInOrca = UNNotificationAction(identifier: "OPEN_ORCA", title: "Open in Orca", options: [.foreground])
+        let openWorkspace = UNNotificationAction(identifier: "OPEN_ORCA", title: "Open Agent", options: [.foreground])
         center.setNotificationCategories([
-            UNNotificationCategory(identifier: "AGENT", actions: [openInOrca], intentIdentifiers: []),
+            UNNotificationCategory(identifier: "AGENT", actions: [openWorkspace], intentIdentifiers: []),
             UNNotificationCategory(identifier: "ITEM", actions: [], intentIdentifiers: []),
         ])
         Task {
@@ -72,7 +72,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         await MainActor.run {
             NSApp.activate()
             if action == "OPEN_ORCA", !workspaceID.isEmpty {
-                onOpenInOrca?(workspaceID)
+                onOpenWorkspace?(workspaceID)
             }
             onSelect?(itemID)
         }

@@ -1,7 +1,7 @@
 import Foundation
 
 public struct AgentStatus: Hashable, Sendable, Decodable {
-    /// Orca agent state: working, blocked, waiting, permission, done, idle, ...
+    /// Agent state: working, blocked, waiting, permission, failed, done, idle, ...
     public var state: String
     /// `<tabId>:<leafId>` of the agent's terminal pane.
     public var paneKey: String?
@@ -10,7 +10,7 @@ public struct AgentStatus: Hashable, Sendable, Decodable {
     public var stateStartedAt: Date?
     public var updatedAt: Date?
 
-    public var needsMe: Bool { ["blocked", "waiting", "permission", "awaiting"].contains(state) }
+    public var needsMe: Bool { ["blocked", "waiting", "permission", "awaiting", "failed"].contains(state) }
 }
 
 public struct Workspace: Hashable, Sendable, Identifiable, Decodable {
@@ -39,6 +39,22 @@ public struct Workspace: Hashable, Sendable, Identifiable, Decodable {
     public var mainAgent: AgentStatus? {
         agents.first(where: \.needsMe)
             ?? agents.max { ($0.updatedAt ?? .distantPast) < ($1.updatedAt ?? .distantPast) }
+    }
+
+    public init(worktreeId: String, repo: String, path: String, branch: String, displayName: String, unread: Bool,
+                isArchived: Bool = false, linkedPR: LinkedPR? = nil, linkedLinearIssue: String? = nil,
+                lastActivityAt: Date?, agents: [AgentStatus]) {
+        self.worktreeId = worktreeId
+        self.repo = repo
+        self.path = path
+        self.branch = branch
+        self.displayName = displayName
+        self.unread = unread
+        self.isArchived = isArchived
+        self.linkedPR = linkedPR
+        self.linkedLinearIssue = linkedLinearIssue
+        self.lastActivityAt = lastActivityAt
+        self.agents = agents
     }
 
     private enum Keys: String, CodingKey {

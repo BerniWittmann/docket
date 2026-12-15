@@ -146,10 +146,10 @@ struct Chip: View {
         self.init(text: text, style: needsMe ? .need : .plain)
     }
 
-    /// The chip for an Orca agent state.
+    /// The chip for an agent state.
     init(agentState state: String, label: String? = nil) {
         let style: Style = switch state {
-        case "blocked", "waiting", "permission", "awaiting": .need
+        case "blocked", "waiting", "permission", "awaiting", "failed": .need
         case "working": .working
         case "done": .done
         default: .plain

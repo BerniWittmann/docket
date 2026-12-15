@@ -2,14 +2,14 @@ import Foundation
 import Observation
 
 public enum SourceKind: String, CaseIterable, Sendable, Identifiable {
-    case github, linear, tickTick, orca
+    case github, linear, tickTick, agents
     public var id: String { rawValue }
     public var title: String {
         switch self {
         case .github: "GitHub"
         case .linear: "Linear"
         case .tickTick: "TickTick"
-        case .orca: "Orca"
+        case .agents: "Agents"
         }
     }
 }
@@ -65,8 +65,8 @@ public final class InboxEngine {
         seeding = store.isFirstRun
         settings = store.loadSettings()
         state = store.loadState()
-        status = [.github: .loading, .linear: .loading, .tickTick: .loading, .orca: .loading]
-        applyOrcaPath()
+        status = [.github: .loading, .linear: .loading, .tickTick: .loading, .agents: .loading]
+        applyHarness()
     }
 
     public func items(in group: InboxGroup) -> [WorkItem] {
@@ -78,23 +78,23 @@ public final class InboxEngine {
     public static let githubInterval: TimeInterval = 120
     public static let linearInterval: TimeInterval = 120
     public static let tickTickInterval: TimeInterval = 120
-    public static let orcaInterval: TimeInterval = 10
+    public static let agentsInterval: TimeInterval = 10
 
     public func start() {
         guard pollers.isEmpty else { return }
         pollers = [Task { [weak self] in
             // Concurrently, so a slow source does not hold up the others.
-            async let orca: Void? = self?.refreshOrca()
+            async let agents: Void? = self?.refreshAgents()
             async let linear: Void? = self?.refreshLinear()
             async let github: Void? = self?.refreshGitHub()
             async let tickTick: Void? = self?.refreshTickTick()
-            _ = await (orca, linear, github, tickTick)
+            _ = await (agents, linear, github, tickTick)
             self?.seeding = false
             self?.pollers += [
                 self?.poll(every: Self.linearInterval) { await $0.refreshLinear() },
                 self?.poll(every: Self.githubInterval) { await $0.refreshGitHub() },
                 self?.poll(every: Self.tickTickInterval) { await $0.refreshTickTick() },
-                self?.poll(every: Self.orcaInterval) { await $0.refreshOrca() },
+                self?.poll(every: Self.agentsInterval) { await $0.refreshAgents() },
             ].compactMap { $0 }
         }]
     }
@@ -105,7 +105,7 @@ public final class InboxEngine {
     }
 
     public func refreshAll() async {
-        await refreshOrca()
+        await refreshAgents()
         await refreshLinear()
         await refreshGitHub()
         await refreshTickTick()
@@ -153,12 +153,12 @@ public final class InboxEngine {
         if github != nil && !attachedPRURLs.allSatisfy({ known.contains(Merge.normalize($0)) }) { await refreshGitHub() }
     }
 
-    public func refreshOrca() async {
+    public func refreshAgents() async {
         do {
             workspaces = try await harness.listWorkspaces()
-            status[.orca] = .ok(now())
+            status[.agents] = .ok(now())
         } catch {
-            status[.orca] = .error(error.localizedDescription)
+            status[.agents] = .error(error.localizedDescription)
         }
         recompute()
         if !Set(contextTicketIDs).isSubset(of: lookedUp) { await refreshContextTickets() }
@@ -334,7 +334,7 @@ public final class InboxEngine {
         } catch {
             actionError = "Start work failed: \(error.localizedDescription)"
         }
-        await refreshOrca()
+        await refreshAgents()
     }
 
     public func open(_ workspace: Workspace) async {
@@ -347,7 +347,7 @@ public final class InboxEngine {
 
     /// Prepare automation: creates worktrees for new items without starting an agent, only inside work hours.
     func prepareNewItems() {
-        guard settings.workHours.contains(now()), case .ok = status[.orca] else { return }
+        guard settings.workHours.contains(now()), case .ok = status[.agents] else { return }
         for item in items where item.workspace == nil && item.group != .snoozed && !state.prepared.contains(item.id) {
             guard let kind = item.need.kind, settings.work(kind).automation == .prepare,
                   let ref = WorkRef(item: item, viewer: github?.viewer, ticketRepo: settings.ticketRepo) else { continue }
@@ -384,11 +384,11 @@ public final class InboxEngine {
         change(&next)
         guard next != settings else { return }
         let scopeChanged = next.searchScope != settings.searchScope || next.bots != settings.bots
-        let orcaChanged = next.orcaPath != settings.orcaPath
+        let harnessChanged = next.harness != settings.harness || next.orcaPath != settings.orcaPath
         settings = next
-        if orcaChanged {
-            applyOrcaPath()
-            Task { await refreshOrca() }
+        if harnessChanged {
+            applyHarness()
+            Task { await refreshAgents() }
         }
         try? store.save(settings)
         recompute()
@@ -397,10 +397,18 @@ public final class InboxEngine {
 
     func saveState() { try? store.save(state) }
 
-    /// Points the Orca harness at the configured CLI, falling back to the bundled one.
-    private func applyOrcaPath() {
-        guard var orca = harness as? OrcaHarness else { return }
-        orca.orcaPath = OrcaHarness.locate(configured: settings.orcaPath) ?? orca.orcaPath
-        harness = orca
+    /// Uses the harness chosen in Settings. An injected harness, such as the demo's, is left alone.
+    private func applyHarness() {
+        switch (settings.harness, harness) {
+        case (.orca, var orca as OrcaHarness):
+            orca.orcaPath = OrcaHarness.locate(configured: settings.orcaPath) ?? orca.orcaPath
+            harness = orca
+        case (.orca, is LoopHarness):
+            harness = OrcaHarness(orcaPath: OrcaHarness.locate(configured: settings.orcaPath))
+        case (.loop, is OrcaHarness):
+            harness = LoopHarness()
+        default:
+            break
+        }
     }
 }

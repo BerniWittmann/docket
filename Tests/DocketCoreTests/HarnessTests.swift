@@ -40,7 +40,7 @@ private func startWork(_ item: WorkItem, runner: FakeRunner = fakeOrca(), settin
 struct HarnessTests {
     @Test("fact 23–24: lists workspaces through orca worktree ps every 10 seconds")
     func list() async throws {
-        #expect(InboxEngine.orcaInterval == 10)
+        #expect(InboxEngine.agentsInterval == 10)
         let runner = fakeOrca()
         let workspaces = try await OrcaHarness(runner: runner, orcaPath: orcaPath).listWorkspaces()
         #expect(workspaces.count == 19)
@@ -55,7 +55,7 @@ struct HarnessTests {
             github: FakeGitHub(), linear: FakeLinear(), linearKey: { "k" }, tickTickKey: { nil },
             harness: OrcaHarness(runner: runner, orcaPath: orcaPath), now: { .iso("2026-10-09T10:00:00Z") })
         await engine.refreshAll()
-        #expect(engine.status[.orca] == .error("Orca is not running"))
+        #expect(engine.status[.agents] == .error("Orca is not running"))
         #expect(engine.status[.github] == .ok(.iso("2026-10-09T10:00:00Z")))
         #expect(engine.status[.linear] == .ok(.iso("2026-10-09T10:00:00Z")))
         #expect(!engine.items.isEmpty)
