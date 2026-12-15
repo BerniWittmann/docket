@@ -46,7 +46,7 @@ public struct WorkRef: Hashable, Sendable {
     }
 }
 
-/// Where agents run. v1 ships only Orca.
+/// Where agents run: Orca or n8n Loop.
 public protocol Harness: Sendable {
     func listWorkspaces() async throws -> [Workspace]
     func findWorkspace(for ref: WorkRef) async throws -> Workspace?

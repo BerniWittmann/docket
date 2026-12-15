@@ -72,7 +72,7 @@ struct SourcesSettings: View {
                 }
                 .disabled(engine.status[.tickTick] == .notConnected)
             }
-            Section("Orca") { OrcaSetup() }
+            Section("Agents") { AgentsSetup() }
         }
         .formStyle(.grouped)
     }

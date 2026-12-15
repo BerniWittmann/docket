@@ -12,6 +12,14 @@ public enum Automation: String, Codable, CaseIterable, Sendable, Identifiable {
     public var title: String { self == .manual ? "Manual" : "Prepare" }
 }
 
+/// The app the agents run in.
+public enum HarnessKind: String, Codable, CaseIterable, Sendable, Identifiable {
+    case orca, loop
+    public var id: String { rawValue }
+    public var title: String { self == .orca ? "Orca" : "n8n Loop" }
+    public var bundleID: String { self == .orca ? "com.stablyai.orca" : "com.riqwan.rokura" }
+}
+
 public struct WorkSetting: Codable, Equatable, Sendable {
     public var agent: String
     public var prompt: String
@@ -38,6 +46,7 @@ public struct Settings: Codable, Equatable, Sendable {
     /// The TickTick list mirrored tasks go into. Nothing is created until one is picked.
     public var tickTickListID: String?
     public var theme = ThemeName.nord
+    public var harness = HarnessKind.orca
     public var orcaPath: String?
     public var launchAtLogin = false
     public var onboarded = false

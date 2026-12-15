@@ -35,21 +35,23 @@ struct DetailView: View {
     }
 
     private var actions: some View {
-        FlowLayout(spacing: 8) {
-            Button(Actions.primaryTitle(item)) { Actions.primary(item, engine: engine) }
+        let primaryTitle = Actions.primaryTitle(item, harness: engine.settings.harness)
+        let openTitle = Actions.openTitle(engine.settings.harness)
+        return FlowLayout(spacing: 8) {
+            Button(primaryTitle) { Actions.primary(item, engine: engine) }
                 .buttonStyle(ThemedButtonStyle(prominent: true))
                 .help("\(Actions.primaryHelp(item, engine: engine)) (↩)")
-            if item.url != nil, Actions.primaryTitle(item) != "Open in browser" {
+            if item.url != nil, primaryTitle != "Open in browser" {
                 Button("Open in Browser") { Actions.openInBrowser(item) }.help("⌘O")
             }
-            if item.linkedTicket != nil, Actions.primaryTitle(item) != "Open in Linear" {
+            if item.linkedTicket != nil, primaryTitle != "Open in Linear" {
                 Button("Open in Linear") { Actions.openInLinear(item) }
             }
-            if let todo = item.todo, Actions.primaryTitle(item) != "Open in TickTick", let url = URL(string: todo.url) {
+            if let todo = item.todo, primaryTitle != "Open in TickTick", let url = URL(string: todo.url) {
                 Button("Open in TickTick") { NSWorkspace.shared.open(url) }
             }
-            if let workspace = item.workspace, Actions.primaryTitle(item) != "Open in Orca" {
-                Button("Open in Orca") { Actions.openInOrca(workspace, engine: engine) }
+            if let workspace = item.workspace, primaryTitle != openTitle {
+                Button(openTitle) { Actions.openWorkspace(workspace, engine: engine) }
             }
             Menu {
                 Button("Snooze…") { selection.snoozing = item }

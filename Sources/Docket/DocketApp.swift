@@ -63,8 +63,8 @@ struct DocketApp: App {
             selection.group = item.group
             selection.itemID = id
         }
-        notifier.onOpenInOrca = { [engine] id in
-            if let workspace = engine.workspaces.first(where: { $0.id == id }) { Actions.openInOrca(workspace, engine: engine) }
+        notifier.onOpenWorkspace = { [engine] id in
+            if let workspace = engine.workspaces.first(where: { $0.id == id }) { Actions.openWorkspace(workspace, engine: engine) }
         }
         if !CommandLine.arguments.contains("--demo") { engine.deliver = { notifier.post($0) } }
         engine.start()

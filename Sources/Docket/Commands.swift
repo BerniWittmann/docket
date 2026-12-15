@@ -22,7 +22,7 @@ struct DocketCommands: Commands {
             }
         }
         CommandMenu("Item") {
-            Button("\(item.map(Actions.primaryTitle) ?? "Start work")  ↩") { item.map { Actions.primary($0, engine: engine) } }
+            Button("\(item.map { Actions.primaryTitle($0, harness: engine.settings.harness) } ?? "Start work")  ↩") { item.map { Actions.primary($0, engine: engine) } }
                 .disabled(item == nil)
             Button("Open in Browser") { item.map(Actions.openInBrowser) }
                 .keyboardShortcut("o")

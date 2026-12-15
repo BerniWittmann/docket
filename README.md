@@ -24,13 +24,15 @@
 
 Docket gathers everything that is waiting on you and puts it in one place, ranked:
 
-- **🤖 Agents:** Orca workspaces whose agent is blocked, waiting for you, or done with an unread result.
+- **🤖 Agents:** Orca workspaces or n8n Loop threads whose agent is blocked, waiting for you, failed, or done with an unread result.
 - **👀 Reviews:** review requests and re-requests, read through your local `gh` login.
 - **🔀 My PRs:** new feedback, failing CI, merge conflicts and PRs that are ready to merge.
 - **🎫 Tickets:** your Linear tickets in Todo, In Progress and In Review.
 - **✅ To-dos:** your TickTick tasks, synced both ways.
 
 Press <kbd>↩</kbd> and Docket starts the work in [Orca](https://github.com/stablyai/orca). It checks out the branch, or a `review-<n>-<slug>` worktree for someone else's PR, and hands your agent a prompt. **Docket never writes to GitHub or Linear.** It only acts locally, in Orca or in TickTick.
+
+With [n8n Loop](https://github.com/n8n-io/loop) instead of Orca, Docket reads each thread's state from Loop, but Loop has no way for other apps to start or open a thread. So <kbd>↩</kbd> copies the prompt and brings Loop to the front, and you paste it into a thread there. When there is no worktree yet, the copied text names the branch to work on.
 
 ## Screenshots
 
@@ -60,7 +62,7 @@ Two themes, **Nord** and **n8n**, switchable from View → Theme:
 |---|---|---|
 | **macOS 15** or later | | |
 | **GitHub CLI** | Reviews and PRs | `brew install gh`, then `gh auth login` |
-| **Orca** *(recommended)* | Agent workspaces, Start work | Install [Orca](https://github.com/stablyai/orca) and add the repos you work in |
+| **Orca** or **n8n Loop** *(recommended)* | Agent workspaces, Start work | Install [Orca](https://github.com/stablyai/orca) and add the repos you work in, or run n8n Loop and pick it in Settings → Sources → Agents |
 | Linear API key *(optional)* | Tickets | Linear → Settings → Security & access → Personal API keys |
 | TickTick API token *(optional)* | To-dos and task sync | TickTick web → Settings → Account → API Token |
 
@@ -97,7 +99,7 @@ To update: `git pull && scripts/bundle.sh && rm -rf /Applications/Docket.app && 
 
 ### 3. First launch
 
-The first launch walks you through **GitHub → Linear → TickTick → Orca → notifications**. You can skip any step and connect it later in Settings (<kbd>⌘</kbd><kbd>,</kbd>).
+The first launch walks you through **GitHub → Linear → TickTick → Agents (Orca or n8n Loop) → notifications**. You can skip any step and connect it later in Settings (<kbd>⌘</kbd><kbd>,</kbd>).
 
 Then open **Settings → Sources** and set the repos and orgs to watch, such as `my-org/*` or `owner/repo`.
 
@@ -153,13 +155,13 @@ Connect a token and pick a list in Settings → Sources. Docket then keeps one T
 - **Linking your own tasks.** Any open task that names a PR joins that item, and Docket adopts it instead of creating another. A PR can be named as `https://github.com/…/pull/123`, `repo#123` or `owner/repo#123`. A ticket can be named as `ABC-1234` or by its Linear URL.
 - **To-dos.** `#docket` tasks that name nothing show up under To-dos. <kbd>D</kbd> completes them and <kbd>S</kbd> moves their due date.
 
-GitHub, Linear and TickTick are polled every 2 minutes, and Orca every 10 seconds. Notifications fire only inside your work hours, once per event.
+GitHub, Linear and TickTick are polled every 2 minutes, and Orca or Loop every 10 seconds. Notifications fire only inside your work hours, once per event.
 
 ## Settings
 
 | Tab | What's in it |
 |---|---|
-| **Sources** | Repos and orgs to watch, the repo for new ticket worktrees, the Linear key, the TickTick token and list, the Orca CLI path |
+| **Sources** | Repos and orgs to watch, the repo for new ticket worktrees, the Linear key, the TickTick token and list, where agents run (Orca or n8n Loop) and the Orca CLI path |
 | **Work** | For each kind of work: the agent (default `claude`), the prompt (`{url}`, `{ticket}`, `{number}` and `{repo}` are filled in), and the automation. *Manual* waits for you; *Prepare* creates the worktree for new items inside work hours, without starting an agent |
 | **Notifications** | One toggle per event |
 | **Bots** | Review bots count as feedback. Noise bots and unknown bots are ignored |
@@ -172,7 +174,7 @@ State and settings live in `~/Library/Application Support/Docket/`.
 
 Docket started as my own daily driver, so today it is tied to my setup: [Orca](https://github.com/stablyai/orca) runs the agents and TickTick holds the to-dos. I'd like to make it more flexible, so it fits your setup too:
 
-- **Other agent harnesses.** Orca sits behind a small `Harness` protocol, so other tools could plug in: plain git worktrees with Claude Code or Codex in a terminal, Conductor, Cursor, or anything else with a CLI.
+- **Other agent harnesses.** Orca and n8n Loop sit behind a small `Harness` protocol, so other tools could plug in: plain git worktrees with Claude Code or Codex in a terminal, Conductor, Cursor, or anything else with a CLI.
 - **Other to-do apps.** Things, Todoist, Apple Reminders or Linear itself instead of TickTick.
 - **Other sources.** GitHub Enterprise, GitLab, Jira, Slack mentions.
 - **Your own rules.** Choose what counts as "needs me", and how items are ranked and grouped.
@@ -191,7 +193,7 @@ The Command Line Tools alone build the app, but they ship no test framework, so 
 
 The project has two parts:
 
-- **`DocketCore`** holds the sources (GitHub, Linear, TickTick, Orca), the rules that turn them into ranked work items, and the sync.
+- **`DocketCore`** holds the sources (GitHub, Linear, TickTick, Orca, n8n Loop), the rules that turn them into ranked work items, and the sync.
 - **`Docket`** is the SwiftUI app.
 
 ### Fixtures
